@@ -1,142 +1,74 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NOVA-PLAY</title>
 <style>
-  :root { --bg: #0a0a0f; --card: #13131c; --border: #232334; --accent: #ff2a5f; --text: #f8fafc; --muted: #94a3b8; }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-  body { background: var(--bg); color: var(--text); min-height: 100vh; }
-  nav { background: #13131c; border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
-  .logo { font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; }
-  .logo span { color: var(--accent); }
-  .hero { text-align: center; padding: 28px 20px 16px; max-width: 650px; margin: auto; }
-  #search { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 12px 18px; border-radius: 12px; font-size: 1rem; outline: none; }
-  #search:focus { border-color: var(--accent); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; padding: 20px 24px; max-width: 1100px; margin: auto; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; transition: 0.2s; }
-  .card:hover { transform: translateY(-4px); border-color: var(--accent); }
-  .thumb { height: 110px; background: linear-gradient(135deg, #1b1b29, #291522); display: flex; align-items: center; justify-content: center; font-size: 3rem; }
-  .card-body { padding: 12px; font-weight: 700; text-align: center; }
-  #player { display: none; flex-direction: column; align-items: center; padding: 24px; }
-  canvas { background: #000; border: 2px solid var(--accent); border-radius: 10px; max-width: 100%; }
-  .bar { margin-top: 14px; display: flex; gap: 12px; }
-  button { background: var(--accent); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }
-  .ghost { background: var(--card); border: 1px solid var(--border); }
+  body { background: #0c0c12; color: #fff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+  h1 { color: #ff3b6b; font-size: 3rem; margin-bottom: 10px; }
+  .grid { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 600px; }
+  button, a { background: #181824; border: 1px solid #2e2e42; color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 0.95rem; }
+  button:hover, a:hover { border-color: #ff3b6b; }
+  .dock { position: fixed; bottom: 18px; background: #181824; border: 1px solid #2e2e42; padding: 10px 18px; border-radius: 20px; display: flex; gap: 12px; }
+  canvas { display: none; background: #000; border: 2px solid #ff3b6b; border-radius: 12px; margin-top: 16px; }
 </style>
 </head>
 <body>
-
-<nav>
-  <div class="logo">🍒 <span>NOVA</span>-PLAY</div>
-</nav>
-
-<div id="home">
-  <div class="hero">
-    <input type="text" id="search" placeholder="Search..." onkeyup="filterGrid()">
-  </div>
+  <h1>nova-play</h1>
   <div class="grid">
-    <div class="card" data-name="neon snake" onclick="launch('snake')">
-      <div class="thumb">🐍</div><div class="card-body">Neon Snake</div>
-    </div>
-    <div class="card" data-name="cyber pong" onclick="launch('pong')">
-      <div class="thumb">🏓</div><div class="card-body">Cyber Pong</div>
-    </div>
-    <div class="card" data-name="meteor dodge" onclick="launch('dodge')">
-      <div class="thumb">☄️</div><div class="card-body">Meteor Dodge</div>
-    </div>
-    <div class="card" data-name="brick breaker" onclick="launch('bricks')">
-      <div class="thumb">🧱</div><div class="card-body">Brick Breaker</div>
-    </div>
+    <button onclick="play('snake')">🐍 Snake</button>
+    <button onclick="play('pong')">🏓 Pong</button>
+    <button onclick="play('dodge')">☄️ Dodge</button>
+    <button onclick="pickMusic()">🎵 Load My Music</button>
   </div>
-</div>
-
-<div id="player">
-  <canvas id="canvas" width="520" height="400"></canvas>
-  <div class="bar">
-    <button class="ghost" onclick="exitPlayer()">← Back</button>
-    <button onclick="document.getElementById('canvas').requestFullscreen()">Fullscreen</button>
-  </div>
-</div>
-
+  <canvas id="c" width="480" height="340"></canvas>
+  <audio id="aud" controls style="display:none; margin-top:12px;"></audio>
+  <div class="dock">
+    <a href="https://pluto.tv" target="_blank">📺 Pluto TV</a>
+    <a href="https://plex.tv" target="_blank">🎞️ Plex</a>
+    <a href="https://youtube.com" target="_blank">▶️ YouTube</a>
+  </div></div>
 <script>
-let loop, keys = {};
-const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d');
-document.addEventListener('keydown', e => { keys[e.key] = true; if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault(); });
-document.addEventListener('keyup', e => keys[e.key] = false);
-
-function filterGrid() {
-  const q = document.getElementById('search').value.toLowerCase();
-  document.querySelectorAll('.card').forEach(c => c.style.display = c.dataset.name.includes(q) ? 'block' : 'none');
+let loop, k = {}, c = document.getElementById('c'), ctx = c.getContext('2d');
+document.onkeydown = e => k[e.key] = true;
+document.onkeyup = e => k[e.key] = false;
+function pickMusic() {
+  let f = document.createElement('input'); f.type = 'file'; f.accept = 'audio/*';
+  f.onchange = () => { let a = document.getElementById('aud'); a.src = URL.createObjectURL(f.files[0]); a.style.display = 'block'; a.play(); };
+  f.click();
 }
-
-function exitPlayer() {
-  clearInterval(loop);
-  document.getElementById('player').style.display = 'none';
-  document.getElementById('home').style.display = 'block';
-}
-
-function launch(id) {
-  clearInterval(loop);
-  document.getElementById('home').style.display = 'none';
-  document.getElementById('player').style.display = 'flex';
-
-  if (id === 'snake') {
-    let s = [{x:200,y:200}], dx=20, dy=0, f={x:100,y:100}, sc=0;
+function play(g) {
+  clearInterval(loop); c.style.display = 'block';
+  if (g === 'snake') {
+    let s = [{x:200,y:160}], dx=20, dy=0, f={x:100,y:100};
     loop = setInterval(() => {
-      if(keys['ArrowUp']&&dy===0){dx=0;dy=-20} if(keys['ArrowDown']&&dy===0){dx=0;dy=20}
-      if(keys['ArrowLeft']&&dx===0){dx=-20;dy=0} if(keys['ArrowRight']&&dx===0){dx=20;dy=0}
-      let h = {x:(s[0].x+dx+520)%520, y:(s[0].y+dy+400)%400};
-      if(s.some(p=>p.x===h.x&&p.y===h.y)){s=[{x:200,y:200}];sc=0;return}
-      s.unshift(h);
-      if(h.x===f.x&&h.y===f.y){sc++;f={x:Math.floor(Math.random()*26)*20,y:Math.floor(Math.random()*20)*20}} else s.pop();
-      ctx.fillStyle='#0a0a0f'; ctx.fillRect(0,0,520,400);
-      ctx.fillStyle='#ff2a5f'; s.forEach(p=>ctx.fillRect(p.x,p.y,18,18));
+      if(k['ArrowUp']&&dy===0){dx=0;dy=-20} if(k['ArrowDown']&&dy===0){dx=0;dy=20}
+      if(k['ArrowLeft']&&dx===0){dx=-20;dy=0} if(k['ArrowRight']&&dx===0){dx=20;dy=0}
+      let h = {x:(s[0].x+dx+480)%480, y:(s[0].y+dy+340)%340};
+      s.unshift(h); if(h.x===f.x&&h.y===f.y) f={x:Math.floor(Math.random()*24)*20,y:Math.floor(Math.random()*17)*20}; else s.pop();
+      ctx.fillStyle='#000'; ctx.fillRect(0,0,480,340); ctx.fillStyle='#ff3b6b'; s.forEach(p=>ctx.fillRect(p.x,p.y,18,18));
       ctx.fillStyle='#38bdf8'; ctx.fillRect(f.x,f.y,18,18);
-      ctx.fillStyle='#fff'; ctx.fillText('Score: '+sc,14,22);
     }, 95);
   }
-  if (id === 'pong') {
-    let py=160, ay=160, bx=260, by=200, vx=4, vy=3, sc=0;
+  if (g === 'pong') {
+    let py=130, ay=130, bx=240, by=170, vx=4, vy=3;
     loop = setInterval(() => {
-      if(keys['ArrowUp']&&py>0)py-=6; if(keys['ArrowDown']&&py<320)py+=6;
-      ay+=(by-(ay+40))*0.08; bx+=vx; by+=vy;
-      if(by<0||by>390)vy*=-1;
-      if(bx<25&&by>py&&by<py+80){vx*=-1.05;sc++}
-      if(bx>485&&by>ay&&by<ay+80)vx*=-1;
-      if(bx<0||bx>520){bx=260;by=200;vx=4;sc=0}
-      ctx.fillStyle='#0a0a0f'; ctx.fillRect(0,0,520,400);
-      ctx.fillStyle='#ff2a5f'; ctx.fillRect(15,py,10,80); ctx.fillRect(495,ay,10,80);
-      ctx.fillStyle='#fff'; ctx.fillRect(bx,by,10,10); ctx.fillText('Rally: '+sc,14,22);
-    }, 16);
-  }
-  if (id === 'dodge') {
-    let px=240, rocks=[], sc=0;
-    loop = setInterval(() => {
-      if(keys['ArrowLeft']&&px>0)px-=6; if(keys['ArrowRight']&&px<480)px+=6;
-      if(Math.random()<0.08)rocks.push({x:Math.random()*490,y:-20,s:3+Math.random()*3});
-      ctx.fillStyle='#0a0a0f'; ctx.fillRect(0,0,520,400);
-      ctx.fillStyle='#ff2a5f'; ctx.fillRect(px,360,40,18);
-      ctx.fillStyle='#f59e0b';
-      rocks.forEach(r=>{r.y+=r.s;ctx.fillRect(r.x,r.y,22,22);if(r.x<px+40&&r.x+22>px&&r.y<378&&r.y+22>360){rocks=[];sc=0}});
-      rocks=rocks.filter(r=>r.y<420); sc++;
-      ctx.fillStyle='#fff'; ctx.fillText('Score: '+Math.floor(sc/10),14,22);
-    }, 16);
-  }
-  if (id === 'bricks') {
-    let px=210, bx=260, by=250, vx=3, vy=-3, bricks=[];
-    for(let r=0;r<4;r++)for(let c=0;c<7;c++)bricks.push({x:18+c*70,y:40+r*26,alive:true});
-    loop = setInterval(() => {
-      if(keys['ArrowLeft']&&px>0)px-=7; if(keys['ArrowRight']&&px<420)px+=7;
-      bx+=vx; by+=vy;
-      if(bx<0||bx>510)vx*=-1; if(by<0)vy*=-1;
-      if(by>360&&bx>px&&bx<px+100)vy=-Math.abs(vy);
-      if(by>400){bx=260;by=250;vy=-3;bricks.forEach(b=>b.alive=true)}
-      ctx.fillStyle='#0a0a0f'; ctx.fillRect(0,0,520,400);
-      ctx.fillStyle='#ff2a5f'; bricks.forEach(b=>{if(b.alive){ctx.fillRect(b.x,b.y,62,18);if(bx>b.x&&bx<b.x+62&&by>b.y&&by<b.y+18){b.alive=false;vy*=-1}}});
-      ctx.fillStyle='#38bdf8'; ctx.fillRect(px,370,100,12);
+      if(k['ArrowUp']&&py>0)py-=6; if(k['ArrowDown']&&py<260)py+=6;
+      ay+=(by-(ay+40))*0.08; bx+=vx; by+=vy; if(by<0||by>330)vy*=-1;
+      if(bx<25&&by>py&&by<py+80)vx*=-1; if(bx>445&&by>ay&&by<ay+80)vx*=-1;
+      if(bx<0||bx>480){bx=240;by=170;}
+      ctx.fillStyle='#000'; ctx.fillRect(0,0,480,340); ctx.fillStyle='#ff3b6b'; ctx.fillRect(15,py,10,80); ctx.fillRect(455,ay,10,80);
       ctx.fillStyle='#fff'; ctx.fillRect(bx,by,10,10);
+    }, 16);
+  }
+  if (g === 'dodge') {
+    let px=220, rocks=[];
+    loop = setInterval(() => {
+      if(k['ArrowLeft']&&px>0)px-=6; if(k['ArrowRight']&&px<440)px+=6;
+      if(Math.random()<0.08)rocks.push({x:Math.random()*450,y:-20});
+      ctx.fillStyle='#000'; ctx.fillRect(0,0,480,340); ctx.fillStyle='#ff3b6b'; ctx.fillRect(px,300,40,18);
+      ctx.fillStyle='#f59e0b'; rocks.forEach(r=>{r.y+=4;ctx.fillRect(r.x,r.y,22,22);if(r.x<px+40&&r.x+22>px&&r.y<318&&r.y+22>300)rocks=[];});
     }, 16);
   }
 }
